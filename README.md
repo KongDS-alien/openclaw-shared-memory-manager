@@ -22,6 +22,8 @@ This skill is designed for multi-agent OpenClaw setups where:
 - `references/group-note-template.md`: template for durable shared group notes
 - `references/project-note-template.md`: template for durable shared project notes
 - `references/system-files-template.md`: suggested shared system files
+- `examples/root-memory/`: example shared-memory bridge files for a root OpenClaw workspace
+- `LICENSE`: repository license
 
 ## Privacy and safety
 
@@ -52,6 +54,28 @@ Then make sure the dispatcher agent can discover and trigger it when:
 - a new long-lived group appears
 - a project spans multiple chats or agents
 - shared memory files need to be updated or cleaned
+
+## Suggested companion files
+
+This skill works best when the root workspace also maintains:
+
+- `memory/groups/GROUP_INDEX.md`
+- `memory/projects/PROJECT_INDEX.md`
+- `memory/system/cross-chat-memory-policy.md`
+- `memory/system/dispatch-and-delegation-protocol.md`
+- `memory/system/memory-safety-rules.md`
+
+See `examples/root-memory/` for a minimal starting point.
+
+## Privacy model
+
+Recommended pattern:
+
+- each specialist agent keeps its own private durable memory in its own workspace
+- the root workspace keeps the canonical shared bridge
+- the dispatcher agent syncs only durable summaries into the shared bridge
+
+This avoids turning long-term memory into a raw transcript dump.
 
 ## Status
 

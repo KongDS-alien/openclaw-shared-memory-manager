@@ -1,0 +1,7 @@
+interface:
+  display_name: "Shared Memory Manager"
+  short_description: "Govern safe shared OpenClaw memory across groups, projects, and specialist agents"
+  default_prompt: "Use $shared-memory-manager to create or clean a safe shared-memory bridge for my OpenClaw agents."
+
+policy:
+  allow_implicit_invocation: true

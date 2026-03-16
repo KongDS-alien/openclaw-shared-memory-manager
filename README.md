@@ -2,45 +2,57 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-Privacy-first shared-memory governance for OpenClaw teams. This skill helps one dispatcher agent manage durable shared memory across direct chats, coordination groups, project groups, and multiple specialist agents without turning memory into a raw transcript dump.
+![Release](https://img.shields.io/github/v/release/KongDS-alien/openclaw-shared-memory-manager?label=release)
+![License](https://img.shields.io/github/license/KongDS-alien/openclaw-shared-memory-manager)
+![Tested](https://img.shields.io/badge/tested-Windows-blue)
+![Embedding](https://img.shields.io/badge/embedding-Ollama%20%2B%20mxbai--embed--large-0ea5e9)
+![Model](https://img.shields.io/badge/focus-shared%20memory%20governance-111827)
 
-## Release
+> Privacy-first shared-memory governance for OpenClaw teams.
+> Keep private memory private, keep team memory canonical, and keep long-term memory safe.
 
-- Current version: `v1.1.0`
-- License: `MIT`
+This repository is not a generic "store everything forever" memory plugin. It is a governance skill for one dispatcher agent, usually `main`, to keep long-term shared memory usable across:
 
-## Tested environment
+- direct chats
+- coordination groups
+- project groups
+- specialist agents
 
-Verified in:
+## At a glance
 
-- Windows
-- PowerShell-based local workflow
-- OpenClaw multi-agent workspace
-- local Ollama embeddings with `mxbai-embed-large`
+| What it is | What it is not |
+| --- | --- |
+| Canonical shared-memory bridge for OpenClaw | Raw transcript mirroring |
+| Dispatcher-oriented memory governance skill | Per-agent memory replacement |
+| Safe coordination layer above existing memory | Cloud vector database |
+| Works well with `Ollama + mxbai-embed-large` | A standalone embedding service |
 
-Not verified yet:
+## Quick Navigation
 
-- macOS
-- Linux
+- [Why this exists](#why-this-exists)
+- [Architecture](#architecture)
+- [1-minute quickstart](#1-minute-quickstart)
+- [How it works with Ollama](#how-it-works-with-ollama)
+- [How it coexists with existing memory](#how-it-coexists-with-existing-memory)
+- [Safe trial and migration](#safe-trial-and-migration)
+- [Full workflow](#full-workflow)
+- [Repository map](#repository-map)
+- [Compatibility](#compatibility)
+- [Security model](#security-model)
 
-Treat non-Windows environments as unverified until you test the file layout, line endings, and local OpenClaw behavior yourself.
+## Why this exists
 
-## Why this skill exists
+In a real multi-agent setup, memory naturally splits in two directions:
 
-In a real multi-agent setup, memory usually splits in two directions:
+1. Each specialist agent needs private durable memory for its own work.
+2. The team still needs one stable shared bridge for projects, decisions, delegation, and cross-chat continuity.
 
-- each specialist agent needs private durable memory for its own work
-- the team still needs one shared bridge for project facts, cross-chat context, and delegated tasks
+Most memory setups get one side right and the other side wrong:
 
-This skill defines that bridge and keeps it safe.
+- either everything is fragmented into private notes
+- or everything gets dumped into a noisy shared transcript archive
 
-## What v1.1.0 adds
-
-- clearer end-to-end workflow for dispatcher-driven memory updates
-- explicit dependency guidance, including local embeddings
-- output contract for what a successful memory update should return
-- stronger privacy and cleanup rules
-- bilingual repository docs for public reuse
+This skill exists to avoid both failure modes.
 
 ## Architecture
 
@@ -49,6 +61,23 @@ Recommended operating model:
 - `main` or another dispatcher agent owns shared-memory governance
 - each specialist keeps private durable memory in its own workspace
 - the root workspace stores only canonical shared notes
+
+```mermaid
+flowchart LR
+    U[User] --> M[main / dispatcher]
+    M --> G[memory/groups]
+    M --> P[memory/projects]
+    M --> S[memory/system]
+    M --> A1[Specialist A]
+    M --> A2[Specialist B]
+    M --> A3[Specialist C]
+    A1 --> A1M[private memory]
+    A2 --> A2M[private memory]
+    A3 --> A3M[private memory]
+    G --> R[memorySearch / retrieval]
+    P --> R
+    S --> R
+```
 
 Typical root layout:
 
@@ -66,34 +95,111 @@ memory/
     memory-safety-rules.md
 ```
 
-## Dependency model
+## 1-minute quickstart
 
-Required:
+### Option A: clone with Git
 
-- OpenClaw with skill loading enabled
-- a writable root workspace
-- shared memory directories under `memory/`
-- a dispatcher agent that can discover and trigger this skill
+```bash
+git clone https://github.com/KongDS-alien/openclaw-shared-memory-manager.git
+```
 
-Recommended:
+Copy or link the repository into:
 
-- OpenClaw native `memorySearch`
-- a local embedding provider such as `Ollama + mxbai-embed-large`
-- specialist agents with their own private `MEMORY.md` and local `memory/`
+```text
+<workspace>/skills/shared-memory-manager/
+```
 
-Not required:
+### Option B: download as ZIP
 
-- cloud memory sync
-- full transcript indexing
-- external vector databases
+1. Download the ZIP from GitHub.
+2. Extract it locally.
+3. Place the folder at:
 
-## Ollama compatibility
+```text
+<workspace>/skills/shared-memory-manager/
+```
 
-`mxbai-embed-large` is an embedding model and fits this architecture well. The skill itself does not call Ollama directly; instead, it assumes your OpenClaw memory layer can index and retrieve the canonical shared notes. In that setup:
+### Option C: vendor only the skill files
 
-- Ollama provides embeddings
-- `memorySearch` or your memory retrieval layer finds relevant notes
-- this skill governs what should be written into durable shared memory
+If you do not want Git metadata in your OpenClaw workspace, copy only:
+
+- `SKILL.md`
+- `agents/`
+- `references/`
+- `examples/`
+
+## What you get
+
+### Core outcomes
+
+- one canonical note per long-lived group
+- one canonical note per shared project
+- explicit dispatcher-to-specialist delegation state
+- cross-chat continuity without transcript dumping
+- cleaner memory retrieval for future sessions
+
+### Recommended dependencies
+
+| Type | Status | Notes |
+| --- | --- | --- |
+| OpenClaw with skill loading | Required | Base runtime |
+| Writable root workspace | Required | Holds canonical bridge |
+| Dispatcher agent | Required | Usually `main` |
+| `memorySearch` | Recommended | Native retrieval layer |
+| `Ollama + mxbai-embed-large` | Recommended | Local embeddings for retrieval |
+| Specialist private memory | Recommended | Keeps per-agent context separate |
+| Cloud vector DB | Not required | Optional only |
+
+## How it works with Ollama
+
+`mxbai-embed-large` is an embedding model, and it fits this architecture well.
+
+This skill does not call Ollama directly. The intended split is:
+
+- Ollama generates embeddings
+- `memorySearch` or your retrieval layer indexes and recalls notes
+- this skill decides what deserves to enter durable shared memory
+
+That separation is important. Embedding infrastructure and memory governance are not the same thing.
+
+## How it coexists with existing memory
+
+This skill does not require you to delete or overwrite your current memory setup.
+
+Recommended relationship:
+
+- keep existing specialist-private memory as-is
+- add this skill as a shared-memory governance layer on top
+- let the dispatcher maintain only canonical shared notes under `memory/groups/`, `memory/projects/`, and `memory/system/`
+
+In practice:
+
+- old private memory can stay where it is
+- retrieval can keep using your current embedding stack
+- this skill mainly introduces a safer shared bridge
+
+## Safe trial and migration
+
+If you want to try this skill without damaging existing memory, use this rollout order:
+
+1. Back up the current `memory/` directory.
+2. Install the skill without turning on aggressive cleanup.
+3. Create only new canonical files under `memory/groups/`, `memory/projects/`, and `memory/system/`.
+4. Do not rewrite old `MEMORY.md` files on the first pass.
+5. Review the generated shared notes manually.
+6. Only after review, summarize older shared notes into the canonical bridge.
+
+Lowest-risk approach:
+
+- test in a separate OpenClaw workspace first
+- or test against a copied snapshot of your current memory directory
+
+Migration guidance:
+
+- do not bulk-delete long-term memory files on day one
+- keep specialist-private notes private
+- condense truly shared facts into canonical group/project notes
+- stop writing new durable state into scattered legacy files once canonical notes are in place
 
 ## Full workflow
 
@@ -159,7 +265,7 @@ Typical shared facts:
 
 ### 6. Keep delegation explicit
 
-For cross-agent work, project notes should prefer these fields:
+For cross-agent work, project notes should prefer:
 
 - owner
 - scope
@@ -168,9 +274,7 @@ For cross-agent work, project notes should prefer these fields:
 - blocker
 - next step
 
-This lets specialists recover task state through memory retrieval later.
-
-### 7. Return a minimal durable update
+### 7. Return the smallest useful durable update
 
 After the memory update, the dispatcher should report:
 
@@ -178,7 +282,33 @@ After the memory update, the dispatcher should report:
 - which canonical files now hold the durable state
 - what was intentionally excluded for safety
 
-## Safety model
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `SKILL.md` | Core skill instructions |
+| `agents/openai.yaml` | UI-facing skill metadata |
+| `references/group-note-template.md` | Shared group note template |
+| `references/project-note-template.md` | Shared project note template |
+| `references/system-files-template.md` | Shared governance file template |
+| `examples/root-memory/` | Example root shared-memory bridge |
+| `SECURITY.md` | Privacy and safety rules |
+| `README.zh-CN.md` | Chinese companion README |
+
+## Compatibility
+
+| Item | Status |
+| --- | --- |
+| Windows | Verified |
+| PowerShell-based local workflow | Verified |
+| OpenClaw multi-agent workspace | Verified |
+| `Ollama + mxbai-embed-large` | Verified in this repository context |
+| macOS | Not verified yet |
+| Linux | Not verified yet |
+
+Treat non-Windows environments as unverified until you test path layout, line endings, and local OpenClaw behavior yourself.
+
+## Security model
 
 Store:
 
@@ -198,177 +328,24 @@ Do not store:
 - long verbatim chat transcripts
 - one-off noisy chatter
 
-If a file already looks like a transcript mirror, archive it if necessary and replace the indexed copy with a compact safe summary.
+If a file already looks like a transcript mirror, archive it if needed and replace the indexed copy with a compact safe summary.
 
-## Installation
+See [SECURITY.md](./SECURITY.md) for the stricter operational guidance.
 
-### Option A: clone with Git
-
-```bash
-git clone https://github.com/KongDS-alien/openclaw-shared-memory-manager.git
-```
-
-Then copy or link the repository into your OpenClaw skills directory:
-
-```text
-<workspace>/skills/shared-memory-manager/
-```
-
-### Option B: download as ZIP
-
-1. Download the repository ZIP from GitHub.
-2. Extract it locally.
-3. Copy the extracted folder into:
-
-```text
-<workspace>/skills/shared-memory-manager/
-```
-
-### Option C: vendor only the skill files
-
-If you do not want to keep Git metadata inside your workspace, copy only these files and folders:
-
-- `SKILL.md`
-- `agents/`
-- `references/`
-- `examples/`
-
-Then make sure the dispatcher agent can discover and trigger the skill.
-
-## Relationship with existing memory
-
-This skill does not require you to delete or overwrite your current memory system.
-
-Recommended relationship:
-
-- keep existing specialist-private memory as-is
-- add this skill as a shared-memory governance layer on top
-- let the dispatcher maintain only canonical shared notes under `memory/groups/`, `memory/projects/`, and `memory/system/`
-
-In other words:
-
-- old private memory can stay where it is
-- this skill mainly introduces a cleaner shared bridge
-- retrieval can continue using your existing embedding and memory search stack
-
-## Safe trial without damaging old memory
-
-If someone wants to try this skill without affecting existing memory, use this rollout order:
-
-1. Back up the current `memory/` directory.
-2. Install the skill without enabling automatic cleanup first.
-3. Create new canonical files only under:
-   `memory/groups/`, `memory/projects/`, and `memory/system/`.
-4. Do not rewrite old `MEMORY.md` files during the first test pass.
-5. Review the generated shared notes manually.
-6. Only after review, migrate or summarize older shared notes into canonical files.
-
-Lowest-risk approach:
-
-- test in a separate OpenClaw workspace first
-- or test against a copied snapshot of your current memory directory
-
-The skill is safest when introduced as additive governance first, and cleanup second.
-
-## Suggested usage pattern
-
-1. Install the skill into the root OpenClaw workspace.
-2. Keep specialist-private memory inside each specialist workspace.
-3. Let the dispatcher own `memory/groups/`, `memory/projects/`, and `memory/system/`.
-4. Use local embeddings such as `Ollama + mxbai-embed-large` for retrieval.
-5. Update only canonical notes, not duplicate mirrors.
-
-## Migration guidance
-
-If you already have long-term memory files:
-
-- do not bulk-delete them on day one
-- identify which files are specialist-private and keep them private
-- identify which files are truly shared and condense them into canonical group or project notes
-- leave raw or messy historical files outside the indexed shared bridge if they are no longer useful
-
-Good migration pattern:
-
-- preserve old files as backup
-- create new canonical notes
-- summarize forward into the canonical notes
-- stop writing new durable state into the old scattered files
-
-## Repository contents
-
-- `SKILL.md`: the reusable skill instructions
-- `agents/openai.yaml`: UI-facing metadata for skill discovery
-- `references/group-note-template.md`: template for shared group notes
-- `references/project-note-template.md`: template for shared project notes
-- `references/system-files-template.md`: template for shared system governance files
-- `examples/root-memory/`: minimal example of a root shared-memory bridge
-- `SECURITY.md`: privacy and safety rules for public reuse
-
-## Suggested GitHub metadata
-
-Suggested repository description:
-
-```text
-Privacy-first shared-memory governance skill for OpenClaw teams, with safe canonical notes for groups, projects, and dispatcher-led delegation.
-```
-
-Suggested repository topics:
-
-- `openclaw`
-- `ai-agents`
-- `multi-agent`
-- `memory`
-- `long-term-memory`
-- `agent-memory`
-- `ollama`
-- `embeddings`
-- `knowledge-management`
-- `workflow`
-- `feishu`
-- `open-source`
-
-Suggested homepage / social preview wording:
-
-```text
-Shared-memory governance for OpenClaw: keep private memory private, keep team memory canonical, and keep long-term memory safe.
-```
-
-## Suggested GitHub release notes for v1.1.0
-
-```md
-## v1.1.0
-
-This release upgrades the repository from an initial extracted skill to a more reusable public package.
-
-### Added
-- bilingual documentation in English and Simplified Chinese
-- security and privacy guidance for public reuse
-- UI-facing skill metadata in `agents/openai.yaml`
-- clearer compatibility notes for local Ollama embeddings such as `mxbai-embed-large`
-
-### Improved
-- installation guidance for Git, ZIP download, and vendored skill usage
-- end-to-end shared-memory workflow for dispatcher-led OpenClaw teams
-- migration guidance for users who already have existing memory files
-- safer explanation of how shared memory should coexist with specialist-private memory
-
-### Safety
-- clarified what must never enter long-term shared memory
-- clarified how to trial the skill without damaging existing memory
-
-### Notes
-- verified in a Windows-based local environment
-- macOS and Linux are not yet tested in this repository
-```
-
-## Privacy and public-repo safety
+## Public-repo safety
 
 This repository is intentionally generic. It should not contain:
 
 - user-specific workspace paths
 - group IDs
-- Feishu metadata
+- Feishu runtime metadata
 - app credentials
-- private memory contents
+- real private memory contents
 
-If you reuse it in a public repository, keep your real deployment data outside the repo and commit templates only.
+If you reuse it in a public repository, keep live deployment data outside the repo and commit templates only.
+
+## Release
+
+- Current version: `v1.1.0`
+- License: `MIT`
+- Release page: [v1.1.0](https://github.com/KongDS-alien/openclaw-shared-memory-manager/releases/tag/v1.1.0)

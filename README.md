@@ -9,6 +9,22 @@ Privacy-first shared-memory governance for OpenClaw teams. This skill helps one 
 - Current version: `v1.1.0`
 - License: `MIT`
 
+## Tested environment
+
+Verified in:
+
+- Windows
+- PowerShell-based local workflow
+- OpenClaw multi-agent workspace
+- local Ollama embeddings with `mxbai-embed-large`
+
+Not verified yet:
+
+- macOS
+- Linux
+
+Treat non-Windows environments as unverified until you test the file layout, line endings, and local OpenClaw behavior yourself.
+
 ## Why this skill exists
 
 In a real multi-agent setup, memory usually splits in two directions:
@@ -186,13 +202,73 @@ If a file already looks like a transcript mirror, archive it if necessary and re
 
 ## Installation
 
-Copy this repository into your OpenClaw skills directory:
+### Option A: clone with Git
+
+```bash
+git clone https://github.com/KongDS-alien/openclaw-shared-memory-manager.git
+```
+
+Then copy or link the repository into your OpenClaw skills directory:
 
 ```text
 <workspace>/skills/shared-memory-manager/
 ```
 
-Then make sure the dispatcher agent can discover and trigger it.
+### Option B: download as ZIP
+
+1. Download the repository ZIP from GitHub.
+2. Extract it locally.
+3. Copy the extracted folder into:
+
+```text
+<workspace>/skills/shared-memory-manager/
+```
+
+### Option C: vendor only the skill files
+
+If you do not want to keep Git metadata inside your workspace, copy only these files and folders:
+
+- `SKILL.md`
+- `agents/`
+- `references/`
+- `examples/`
+
+Then make sure the dispatcher agent can discover and trigger the skill.
+
+## Relationship with existing memory
+
+This skill does not require you to delete or overwrite your current memory system.
+
+Recommended relationship:
+
+- keep existing specialist-private memory as-is
+- add this skill as a shared-memory governance layer on top
+- let the dispatcher maintain only canonical shared notes under `memory/groups/`, `memory/projects/`, and `memory/system/`
+
+In other words:
+
+- old private memory can stay where it is
+- this skill mainly introduces a cleaner shared bridge
+- retrieval can continue using your existing embedding and memory search stack
+
+## Safe trial without damaging old memory
+
+If someone wants to try this skill without affecting existing memory, use this rollout order:
+
+1. Back up the current `memory/` directory.
+2. Install the skill without enabling automatic cleanup first.
+3. Create new canonical files only under:
+   `memory/groups/`, `memory/projects/`, and `memory/system/`.
+4. Do not rewrite old `MEMORY.md` files during the first test pass.
+5. Review the generated shared notes manually.
+6. Only after review, migrate or summarize older shared notes into canonical files.
+
+Lowest-risk approach:
+
+- test in a separate OpenClaw workspace first
+- or test against a copied snapshot of your current memory directory
+
+The skill is safest when introduced as additive governance first, and cleanup second.
 
 ## Suggested usage pattern
 
@@ -201,6 +277,22 @@ Then make sure the dispatcher agent can discover and trigger it.
 3. Let the dispatcher own `memory/groups/`, `memory/projects/`, and `memory/system/`.
 4. Use local embeddings such as `Ollama + mxbai-embed-large` for retrieval.
 5. Update only canonical notes, not duplicate mirrors.
+
+## Migration guidance
+
+If you already have long-term memory files:
+
+- do not bulk-delete them on day one
+- identify which files are specialist-private and keep them private
+- identify which files are truly shared and condense them into canonical group or project notes
+- leave raw or messy historical files outside the indexed shared bridge if they are no longer useful
+
+Good migration pattern:
+
+- preserve old files as backup
+- create new canonical notes
+- summarize forward into the canonical notes
+- stop writing new durable state into the old scattered files
 
 ## Repository contents
 
@@ -211,6 +303,63 @@ Then make sure the dispatcher agent can discover and trigger it.
 - `references/system-files-template.md`: template for shared system governance files
 - `examples/root-memory/`: minimal example of a root shared-memory bridge
 - `SECURITY.md`: privacy and safety rules for public reuse
+
+## Suggested GitHub metadata
+
+Suggested repository description:
+
+```text
+Privacy-first shared-memory governance skill for OpenClaw teams, with safe canonical notes for groups, projects, and dispatcher-led delegation.
+```
+
+Suggested repository topics:
+
+- `openclaw`
+- `ai-agents`
+- `multi-agent`
+- `memory`
+- `long-term-memory`
+- `agent-memory`
+- `ollama`
+- `embeddings`
+- `knowledge-management`
+- `workflow`
+- `feishu`
+- `open-source`
+
+Suggested homepage / social preview wording:
+
+```text
+Shared-memory governance for OpenClaw: keep private memory private, keep team memory canonical, and keep long-term memory safe.
+```
+
+## Suggested GitHub release notes for v1.1.0
+
+```md
+## v1.1.0
+
+This release upgrades the repository from an initial extracted skill to a more reusable public package.
+
+### Added
+- bilingual documentation in English and Simplified Chinese
+- security and privacy guidance for public reuse
+- UI-facing skill metadata in `agents/openai.yaml`
+- clearer compatibility notes for local Ollama embeddings such as `mxbai-embed-large`
+
+### Improved
+- installation guidance for Git, ZIP download, and vendored skill usage
+- end-to-end shared-memory workflow for dispatcher-led OpenClaw teams
+- migration guidance for users who already have existing memory files
+- safer explanation of how shared memory should coexist with specialist-private memory
+
+### Safety
+- clarified what must never enter long-term shared memory
+- clarified how to trial the skill without damaging existing memory
+
+### Notes
+- verified in a Windows-based local environment
+- macOS and Linux are not yet tested in this repository
+```
 
 ## Privacy and public-repo safety
 
@@ -223,4 +372,3 @@ This repository is intentionally generic. It should not contain:
 - private memory contents
 
 If you reuse it in a public repository, keep your real deployment data outside the repo and commit templates only.
-

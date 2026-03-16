@@ -40,6 +40,13 @@ The main failure mode is not model quality. It is memory sprawl:
 - only durable summaries are synchronized into shared memory
 - public repositories store templates and policy only, never live memory contents
 
+## Safe rollout for existing memory
+
+- back up the current `memory/` directory before rollout
+- introduce this skill as an additive shared-memory layer first
+- avoid rewriting historical memory files until the new canonical notes have been reviewed
+- migrate by summarizing old shared content into canonical notes, not by mass-moving raw files
+
 ## If unsafe memory is found
 
 - archive the original file only if retention is genuinely needed
@@ -57,4 +64,3 @@ Before publishing this skill or derivative work, verify that the repository does
 - internal app IDs
 - internal tokens or secrets
 - real user memory data
-
